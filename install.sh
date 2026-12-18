@@ -31,21 +31,30 @@ backup_then() {
   [ -e "$1" ] || return 0
   local rel="${1#$HOME/}"; mkdir -p "$BACKUP/$(dirname "$rel")"; cp -a "$1" "$BACKUP/$rel"
 }
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+# 팩의 {{HOME}} 자리 표시를 이 컴퓨터의 홈 경로로 바꾼 사본을 만든다 ({{EMAIL}} 은 그대로 둔다)
+expand_copy() {  # 원본 사본위치
+  rm -rf "$2"; mkdir -p "$(dirname "$2")"; cp -a "$1" "$2"
+  grep -rlI '{{HOME' "$2" 2>/dev/null | while IFS= read -r f; do
+    sed -i -e "s#{{HOME_JSON}}#$HOME#g; s#{{HOME_FWD}}#$HOME#g; s#{{HOME}}#$HOME#g" "$f"
+  done
+}
 put_file() {  # 원본 대상 이름
   [ -f "$1" ] || return 0
-  if [ -f "$2" ] && cmp -s "$1" "$2"; then skip "$3 (같음)"; return; fi
+  local x="$TMP/f.$RANDOM"; expand_copy "$1" "$x"
+  if [ -f "$2" ] && cmp -s "$x" "$2"; then skip "$3 (같음)"; return; fi
   if [ $CHECK = 1 ]; then miss "$3 (팩과 다름)"; return; fi
-  backup_then "$2"; mkdir -p "$(dirname "$2")"; cp "$1" "$2" && ok "$3"
+  backup_then "$2"; mkdir -p "$(dirname "$2")"; cp "$x" "$2" && ok "$3"
 }
 put_skills() {  # 원본폴더 대상폴더 이름
   [ -d "$1" ] || { skip "$3 (팩에 없음)"; return; }
-  local d name
+  local d name x
   for d in "$1"/*/; do
     [ -d "$d" ] || continue
-    name="$(basename "$d")"
-    if [ -d "$2/$name" ] && diff -rq "$d" "$2/$name" >/dev/null 2>&1; then skip "$3 $name"; continue; fi
+    name="$(basename "$d")"; x="$TMP/s.$RANDOM/$name"; expand_copy "${d%/}" "$x"
+    if [ -d "$2/$name" ] && diff -rq "$x" "$2/$name" >/dev/null 2>&1; then skip "$3 $name"; continue; fi
     if [ $CHECK = 1 ]; then miss "$3 $name"; continue; fi
-    backup_then "$2/$name"; rm -rf "$2/$name"; mkdir -p "$2"; cp -a "$d" "$2/$name" && ok "$3 $name"
+    backup_then "$2/$name"; rm -rf "$2/$name"; mkdir -p "$2"; cp -a "$x" "$2/$name" && ok "$3 $name"
   done
 }
 pip_install() {
