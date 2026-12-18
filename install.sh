@@ -101,10 +101,12 @@ else
 fi
 
 head "5. Claude (스킬 · 규칙)"
+put_skills "$PACK/skill" "$HOME/.claude/skills" "팩 관리 스킬"
 put_skills "$PACK/claude/skills" "$HOME/.claude/skills" "스킬"
 put_file "$PACK/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md" "~/.claude/CLAUDE.md"
 
 head "6. Codex (스킬 · 규칙)"
+put_skills "$PACK/skill" "$HOME/.codex/skills" "팩 관리 스킬"
 put_skills "$PACK/codex/skills" "$HOME/.codex/skills" "스킬"
 put_skills "$PACK/agents/skills" "$HOME/.agents/skills" "공용 스킬"
 put_file "$PACK/codex/AGENTS.md" "$HOME/.codex/AGENTS.md" "~/.codex/AGENTS.md"

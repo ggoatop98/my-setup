@@ -1,0 +1,15 @@
+# 팩에 넣지 않기로 한 것. collect.ps1 -Scan 이 "새로 생김"으로 다시 묻지 않는다.
+# 형식: 종류:이름   (종류는 winget, pip, npm, uv)
+
+# 2026-12-18 에 빼기로 정한 것
+winget:Docker.DockerDesktop      # 무겁고 관리자 권한 필요
+winget:Microsoft.WSL             # 위와 같음
+winget:Google.Antigravity        # 쓰지 않음
+winget:Google.GeminiDesktop      # 쓰지 않음
+winget:Blizzard.BattleNet        # 게임
+winget:REALiX.HWiNFO             # 하드웨어 정보 도구
+npm:corepack                     # Node 기본
+npm:npm                          # Node 기본
+pip:pip                          # Python 기본
+pip:setuptools                   # Python 기본
+pip:wheel                        # Python 기본

@@ -10,7 +10,9 @@
 | `install.ps1` | Windows 설치·점검 (집 PC, 학교 PC, 새 PC) |
 | `install.sh` | Linux 설치·점검 (Claude 클라우드) |
 | `collect.ps1` | 집 PC 의 스킬·설정을 팩으로 모으고 비밀 정보를 검사한 뒤 GitHub 에 올린다 |
+| `skill/my-setup/` | 팩 관리 스킬. 설치하면 Claude·Codex 에 깔리고, 어느 폴더의 대화에서든 "작업 환경 업데이트·설치·점검해줘"로 쓴다 |
 | `packages/*.txt` | 깔 프로그램 목록 (winget, pip, npm, uv). 한 줄에 하나 |
+| `packages/ignore.txt` | 넣지 않기로 한 것. 업데이트 때 다시 묻지 않는다 |
 | `claude/` | Claude 스킬, `CLAUDE.md`, `settings.json`, MCP 목록 |
 | `codex/`, `agents/` | Codex 스킬, `AGENTS.md`, `config.toml`, 공용 스킬 |
 
@@ -41,16 +43,27 @@ my-setup 폴더에서 powershell -NoProfile -ExecutionPolicy Bypass -File instal
 
 `[-]` 이미 있음 · `[ ]` 없음 · `[x]` 실패. 없는 것을 채우려면 `-Check` 없이 다시 실행한다.
 
-## 집 PC 에서 바꾼 것을 팩에 반영하기
+## PC 에서 새로 깐 것을 팩에 반영하기
+
+팩을 한 번 설치한 PC 에는 `my-setup` 스킬이 있다. 어느 폴더의 대화에서든 이렇게 말하면 된다.
 
 ```
-my-setup 폴더에서 git pull 한 뒤 powershell -NoProfile -ExecutionPolicy Bypass -File collect.ps1 을 실행해줘.
-비밀 정보가 발견되어 멈추면, 팩 폴더의 사본에서 그 부분만 지우거나 [메일 주소] 같은 자리 표시로 바꾸고
+작업 환경 업데이트해줘
+```
+
+스킬이 하는 일: 팩 받기(`git pull`) → 새로 깐 프로그램 찾기(`collect.ps1 -Scan`) → 넣을지 뺄지 묻기 →
+목록 고치기(뺀 것은 `ignore.txt`) → 스킬·플러그인·설정 모으기 → 비밀 정보 검사 → GitHub 에 올리기.
+
+스킬이 아직 없는 PC 에서는 아래 문장을 쓴다.
+
+```
+my-setup 폴더에서 git pull 한 뒤 powershell -NoProfile -ExecutionPolicy Bypass -File collect.ps1 -Scan 으로 새로 깐 프로그램을 찾아 표로 보여줘.
+내가 고른 것만 packages 의 알맞은 목록에, 뺀 것은 packages/ignore.txt 에 더해줘.
+그다음 collect.ps1 을 실행해줘. 비밀 정보가 발견되어 멈추면, 팩 폴더의 사본에서 그 부분만 [메일 주소] 같은 자리 표시로 바꾸고
 collect.ps1 -PushOnly 로 다시 검사하고 올려줘. 원본 스킬은 건드리지 마.
-새로 깐 프로그램이 있으면 packages 폴더의 알맞은 목록에 한 줄 더해줘.
 ```
 
-다른 PC 에서는 `git pull` 후 `install.ps1` 을 다시 실행하면 새것만 깔린다.
+다른 PC 에서는 "작업 환경 설치해줘"라고 하면 새것만 깔린다.
 
 ## 클라우드
 

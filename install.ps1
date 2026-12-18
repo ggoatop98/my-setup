@@ -172,6 +172,7 @@ else {
 # ── 5. Claude 스킬·설정 ───────────────────────────────────────
 Head '5. Claude (스킬 · 규칙 · 설정 · MCP)'
 $claudeDir = Join-Path $HOME '.claude'
+PutSkills (Join-Path $Pack 'skill') (Join-Path $claudeDir 'skills') '팩 관리 스킬'
 PutSkills (Join-Path $Pack 'claude/skills') (Join-Path $claudeDir 'skills') '스킬'
 PutFile (Join-Path $Pack 'claude/CLAUDE.md') (Join-Path $claudeDir 'CLAUDE.md') $false
 PutFile (Join-Path $Pack 'claude/settings.json') (Join-Path $claudeDir 'settings.json') $true
@@ -201,6 +202,7 @@ if (Test-Path -LiteralPath $mcpSrc) {
 # ── 6. Codex 스킬·설정 ────────────────────────────────────────
 Head '6. Codex (스킬 · 규칙 · 설정)'
 $codexDir = Join-Path $HOME '.codex'
+PutSkills (Join-Path $Pack 'skill') (Join-Path $codexDir 'skills') '팩 관리 스킬'
 PutSkills (Join-Path $Pack 'codex/skills') (Join-Path $codexDir 'skills') '스킬'
 PutSkills (Join-Path $Pack 'agents/skills') (Join-Path $HOME '.agents/skills') '공용 스킬'
 PutFile (Join-Path $Pack 'codex/AGENTS.md') (Join-Path $codexDir 'AGENTS.md') $false

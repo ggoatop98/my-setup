@@ -4,9 +4,11 @@
 #    모으기+검사+올리기:  powershell -NoProfile -ExecutionPolicy Bypass -File collect.ps1
 #    모으기+검사만:       ... collect.ps1 -NoPush
 #    검사+올리기만:       ... collect.ps1 -PushOnly   (모은 뒤 손으로 고친 것을 올릴 때)
-#  프로그램 목록(packages/*.txt)은 자동으로 바꾸지 않는다. 새로 깐 프로그램은 그 파일에 한 줄 더한다.
+#    새로 깐 프로그램 찾기: ... collect.ps1 -Scan     (아무것도 바꾸지 않고 목록만 낸다)
+#  프로그램 목록(packages/*.txt)은 자동으로 바꾸지 않는다. -Scan 결과를 보고 사람이 고른 것만
+#  알맞은 목록에 더하고, 넣지 않기로 한 것은 packages/ignore.txt 에 적는다.
 # ─────────────────────────────────────────────────────────────
-param([switch]$NoPush, [switch]$PushOnly)
+param([switch]$NoPush, [switch]$PushOnly, [switch]$Scan)
 
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
@@ -14,9 +16,10 @@ $Pack = $PSScriptRoot
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 
 # 팩에 넣지 않는 것
-$SkipClaudeSkills = @('ego-browser')            # ego lite 를 깔면 저절로 생긴다
-$SkipCodexSkills  = @('.system', 'voicestudio') # 내장 스킬, 빼기로 한 VoiceStudio
-$SkipAgentsSkills = @()
+# my-setup 스킬은 팩의 skill/my-setup 이 원본이라 따로 모으지 않는다.
+$SkipClaudeSkills = @('ego-browser', 'my-setup')            # ego lite 를 깔면 저절로 생긴다
+$SkipCodexSkills  = @('.system', 'voicestudio', 'my-setup') # 내장 스킬, 빼기로 한 VoiceStudio
+$SkipAgentsSkills = @('my-setup')
 $DropWords        = @('claude-mem', 'thedotmack') # 빼기로 한 플러그인
 
 function Say([string]$m)  { Write-Host $m }
@@ -46,6 +49,72 @@ function CopySkills([string]$src, [string]$dst, [string[]]$skip, [string]$label)
     $n++
   }
   Ok "$label $n 개"
+}
+
+# ── 새로 깐 프로그램 찾기 (-Scan) ─────────────────────────────
+#  출력 형식(한 줄에 하나):  NEW <종류>:<이름>  <설명>
+#  팩 목록(packages/*.txt)에도 없고 ignore.txt 에도 없는 것만 낸다.
+if ($Scan) {
+  function ListNames([string]$file) {
+    $f = Join-Path $Pack (Join-Path 'packages' $file)
+    if (-not (Test-Path -LiteralPath $f)) { return @() }
+    return @(Get-Content -LiteralPath $f -Encoding UTF8 | ForEach-Object { ($_ -replace '(^|\s)#.*$', '').Trim() } |
+             Where-Object { $_ } | ForEach-Object { (($_ -split '\|')[0] -split '\s+')[0].Trim().ToLower() })
+  }
+  $known = @{}
+  foreach ($k in @('winget', 'pip', 'npm', 'uv')) { $known[$k] = ListNames "$k.txt" }
+  $ignored = ListNames 'ignore.txt'
+  $script:found = 0
+  function Report([string]$kind, [string]$name, [string]$note) {
+    $low = $name.ToLower()
+    if ($known[$kind] -contains $low) { return }
+    if ($ignored -contains "${kind}:$low") { return }
+    Write-Host ("NEW {0}:{1}  {2}" -f $kind, $name, $note)
+    $script:found++
+  }
+  # Windows 부품·드라이버처럼 사람이 고를 일이 없는 것
+  $noise = '^(Microsoft\.(VCRedist|VCLibs|UI\.Xaml|WindowsAppRuntime|DotNet|NET|AppInstaller|Edge|EdgeWebView2Runtime|OneDrive|WindowsTerminal|Outlook|365Copilot|Teams|Winget|Store|DesktopAppInstaller)|Intel|Realtek|RivetNetworks|AppUp\.)'
+
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('my-setup-winget-' + $PID + '.json')
+    winget export -o $tmp --accept-source-agreements --disable-interactivity *> $null
+    if (Test-Path -LiteralPath $tmp) {
+      $ex = [IO.File]::ReadAllText($tmp) | ConvertFrom-Json
+      foreach ($src in @($ex.Sources)) { foreach ($p in @($src.Packages)) {
+        $id = $p.PackageIdentifier
+        if ($id -and ($id -notmatch $noise)) { Report 'winget' $id '' }
+      } }
+      Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+    }
+  } else { Write-Host 'SKIP winget 이 없어 Windows 프로그램은 살피지 않음' }
+
+  $py = $null
+  foreach ($c in @('python', 'py', 'python3')) {
+    $cmd = Get-Command $c -ErrorAction SilentlyContinue
+    if ($cmd -and ($cmd.Source -notmatch 'WindowsApps')) { $py = $cmd.Source; break }
+  }
+  if ($py) {
+    # --not-required: 다른 패키지에 딸려 온 것은 빼고, 직접 깐 것만
+    $pj = (& $py -m pip list --not-required --format=json --disable-pip-version-check 2>$null) -join ''
+    if ($pj) { foreach ($p in @($pj | ConvertFrom-Json)) { Report 'pip' $p.name $p.version } }
+  }
+
+  if (Get-Command npm -ErrorAction SilentlyContinue) {
+    $nj = (npm ls -g --depth=0 --json 2>$null) -join ''
+    if ($nj) {
+      $deps = ($nj | ConvertFrom-Json).dependencies
+      if ($deps) { foreach ($p in $deps.PSObject.Properties) { Report 'npm' $p.Name $p.Value.version } }
+    }
+  }
+
+  if (Get-Command uv -ErrorAction SilentlyContinue) {
+    foreach ($line in @(uv tool list 2>$null)) {
+      if ($line -match '^([A-Za-z0-9._-]+)\s+v?(\S+)') { Report 'uv' $Matches[1] $Matches[2] }
+    }
+  }
+
+  Write-Host ("FOUND {0}" -f $script:found)
+  exit 0
 }
 
 if (-not $PushOnly) {
