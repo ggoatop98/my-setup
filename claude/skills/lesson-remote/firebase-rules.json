@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "$room.length >= 20",
+        ".write": "$room.length >= 20 && $room.length <= 32",
+        "p": {
+          "$id": {
+            ".validate": "$id.length <= 32 && newData.hasChildren(['f', 'b'])",
+            "f": { ".validate": "newData.isNumber()" },
+            "b": { ".validate": "newData.isNumber()" },
+            "c": { ".validate": "newData.isNumber()" },
+            "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+            "y": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+            "$other": { ".validate": false }
+          }
+        },
+        "host": {
+          ".validate": "newData.hasChildren(['o', 'a', 't'])",
+          "o": { ".validate": "newData.isString() && newData.val().length <= 32" },
+          "a": { ".validate": "newData.isNumber()" },
+          "t": { ".validate": "newData.isNumber()" },
+          "r": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

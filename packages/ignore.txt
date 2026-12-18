@@ -16,3 +16,6 @@ pip:setuptools                   # Python 기본
 pip:wheel                        # Python 기본
 claude-skill:ego-browser         # ego lite 를 깔면 저절로 생긴다
 codex-skill:voicestudio          # 쓰지 않음
+winget:Kakao.KakaoTalk           # 넣지 않기로 함 (2026-12-18)
+winget:Python.Launcher           # 넣지 않기로 함 (2026-12-18)
+agents-skill:ego-browser         # 넣지 않기로 함 (2026-12-18)

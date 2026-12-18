@@ -1,0 +1,4 @@
+interface:
+  display_name: "유튜브 영상 저장·자르기"
+  short_description: "유튜브 전체 영상을 저장하고 원하는 구간을 소리와 함께 별도 추출"
+  default_prompt: "$youtube-download 스킬로 이 유튜브 영상을 저장하고, 지정한 구간이 있으면 별도 영상으로 잘라줘."

@@ -1,0 +1,12 @@
+{
+    "earshot":  {
+                    "type":  "stdio",
+                    "command":  "{{HOME_JSON}}\\.local\\bin\\earshot.exe",
+                    "args":  [
+                                 "mcp"
+                             ],
+                    "env":  {
+
+                            }
+                }
+}
