@@ -1,0 +1,4 @@
+interface:
+  display_name: "Class"
+  short_description: "상담수업 이미지·PPTX·활동지·HWPX·계획서 PDF 제작"
+  default_prompt: "$class를 사용해 초등 상담수업을 설계하고, 첫 시안 확정 후 16:9 인포그래픽과 필요한 A4 활동지를 자동 제작한 뒤 이미지형 PPTX, 교사 스크립트 HWPX와 최종 수업계획서 PDF까지 만들어 주세요."

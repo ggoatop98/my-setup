@@ -1,0 +1,23 @@
+# 남이 만든 스킬: 파일 대신 받아 온 주소만 적는다. 새 PC 에서는 이 주소에서 최신판을 받아 깐다.
+# 형식:  종류:이름 | git 주소 | 저장소 안 폴더(맨 위면 비움)
+claude-skill:hyperframes             | https://github.com/heygen-com/hyperframes.git | skills/hyperframes
+claude-skill:hyperframes-cli         | https://github.com/heygen-com/hyperframes.git | skills/hyperframes-cli
+claude-skill:hyperframes-registry    | https://github.com/heygen-com/hyperframes.git | skills/hyperframes-registry
+claude-skill:media-use               | https://github.com/heygen-com/hyperframes.git | skills/media-use
+claude-skill:design-taste-frontend   | https://github.com/Leonxlnx/taste-skill.git | skills/taste-skill
+claude-skill:find-skills             | https://github.com/vercel-labs/skills.git | skills/find-skills
+claude-skill:agent-browser           | https://github.com/vercel-labs/agent-browser.git | skills/agent-browser
+claude-skill:grill-me                | https://github.com/mattpocock/skills.git | skills/productivity/grill-me
+claude-skill:grilling                | https://github.com/mattpocock/skills.git | skills/productivity/grilling
+agents-skill:hyperframes             | https://github.com/heygen-com/hyperframes.git | skills/hyperframes
+agents-skill:hyperframes-cli         | https://github.com/heygen-com/hyperframes.git | skills/hyperframes-cli
+agents-skill:hyperframes-registry    | https://github.com/heygen-com/hyperframes.git | skills/hyperframes-registry
+agents-skill:media-use               | https://github.com/heygen-com/hyperframes.git | skills/media-use
+agents-skill:design-taste-frontend   | https://github.com/Leonxlnx/taste-skill.git | skills/taste-skill
+agents-skill:find-skills             | https://github.com/vercel-labs/skills.git | skills/find-skills
+agents-skill:agent-browser           | https://github.com/vercel-labs/agent-browser.git | skills/agent-browser
+agents-skill:grill-me                | https://github.com/mattpocock/skills.git | skills/productivity/grill-me
+agents-skill:grilling                | https://github.com/mattpocock/skills.git | skills/productivity/grilling
+codex-skill:hwpxskill                | https://github.com/Canine89/hwpxskill.git |
+codex-skill:html-ppt-skill           | https://github.com/aiden-44/html-ppt-skill.git |
+codex-skill:hypit                    | https://github.com/hypit-ai/hypit.git | skills/hypit
