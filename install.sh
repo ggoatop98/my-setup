@@ -122,6 +122,30 @@ put_skills "$PACK/codex/skills" "$HOME/.codex/skills" "스킬"
 put_skills "$PACK/agents/skills" "$HOME/.agents/skills" "공용 스킬"
 put_file "$PACK/codex/AGENTS.md" "$HOME/.codex/AGENTS.md" "~/.codex/AGENTS.md"
 
+head "7. 외부 스킬 (원래 주소에서 받기)"
+# 남이 만든 스킬은 팩에 주소만 있다. 없으면 원래 주소에서 최신판을 받아 깐다. 이미 있으면 건드리지 않는다.
+n_link=0
+while IFS= read -r line; do
+  IFS='|' read -r key url sub <<< "$line"
+  key="$(echo "$key" | xargs)"; url="$(echo "$url" | xargs)"; sub="$(echo "${sub:-}" | xargs)"; sub="${sub#/}"; sub="${sub%/}"
+  [ -n "$url" ] || continue
+  kind="${key%%:*}"; name="${key#*:}"
+  case "$kind" in
+    claude-skill) dir="$HOME/.claude/skills" ;; codex-skill) dir="$HOME/.codex/skills" ;; agents-skill) dir="$HOME/.agents/skills" ;; *) continue ;;
+  esac
+  n_link=$((n_link+1))
+  if [ -d "$dir/$name" ]; then skip "외부 스킬 $name"; continue; fi
+  if [ $CHECK = 1 ]; then miss "외부 스킬 $name"; continue; fi
+  src="$TMP/g.$RANDOM"; from="$src${sub:+/$sub}"
+  if git clone -q --depth 1 "$url" "$src" >/dev/null 2>&1 && [ -f "$from/SKILL.md" ]; then
+    x="$TMP/x.$RANDOM/$name"; expand_copy "$from" "$x"; rm -rf "$x/.git"
+    mkdir -p "$dir"; cp -a "$x" "$dir/$name" && ok "외부 스킬 $name ($url)"
+  else
+    fail "외부 스킬 $name: $url 에서 받지 못했거나 SKILL.md 가 없음"
+  fi
+done < <(readlist skills.txt)
+[ $n_link = 0 ] && skip "외부 스킬 (팩에 없음)"
+
 echo
 echo "== 결과"
 echo "  설치·갱신 $N_OK · 이미 있음 $N_SKIP · 없음 $N_MISS · 실패 ${#FAILS[@]}"

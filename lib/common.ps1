@@ -285,6 +285,7 @@ function ReadIgnore {
 #  $TopOnly(pip): 다른 패키지에 딸려 온 것은 빼고 직접 깐 것만
 $WingetNoise = '^(Microsoft\.(VCRedist|VCLibs|UI\.Xaml|WindowsAppRuntime|DotNet|NET|AppInstaller|Edge|EdgeWebView2Runtime|OneDrive|WindowsTerminal|Outlook|365Copilot|Teams|Winget|Store|DesktopAppInstaller)|Intel|Realtek|RivetNetworks|AppUp\.)'
 function InstalledPrograms([string]$kind, [switch]$TopOnly) {
+  $ErrorActionPreference = 'Continue'
   $map = @{}
   switch ($kind) {
     'winget' {
@@ -328,6 +329,7 @@ function InstalledPrograms([string]$kind, [switch]$TopOnly) {
 }
 # 목록 한 줄을 설치한다. 성공하면 $true.
 function InstallProgram([string]$kind, $entry) {
+  $ErrorActionPreference = 'Continue'
   switch ($kind) {
     'winget' {
       $common = @('install', '--id', $entry.Name, '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
@@ -353,6 +355,128 @@ function InstallProgram([string]$kind, $entry) {
   $ok = ($LASTEXITCODE -eq 0)
   RefreshPath
   return $ok
+}
+
+# ── 외부 스킬 (남이 만든 스킬은 파일 대신 받아 온 주소만 팩에 적는다) ─────────
+#  packages/skills.txt 한 줄:  종류:이름 | git 주소 | 저장소 안 폴더(맨 위면 비움)
+function SkillLinksFile { return (Join-Path $Pack 'packages/skills.txt') }
+function ReadSkillLinks {
+  $out = @()
+  $f = SkillLinksFile
+  if (-not (Test-Path -LiteralPath $f)) { return $out }
+  foreach ($raw in (Get-Content -LiteralPath $f -Encoding UTF8)) {
+    $line = ($raw -replace '(^|\s)#.*$', '').Trim()
+    if (-not $line) { continue }
+    $p = $line -split '\|'
+    if ($p.Count -lt 2 -or $p[0].Trim() -notmatch '^([\w-]+):(.+)$') { continue }
+    $kind = $Matches[1].ToLower(); $name = $Matches[2].Trim()
+    $sub = ''; if ($p.Count -ge 3) { $sub = $p[2].Trim().Trim('/', '\') }
+    $out += [pscustomobject]@{ Kind = $kind; Name = $name; Url = $p[1].Trim(); Sub = $sub }
+  }
+  return $out
+}
+function SkillLinkLine([string]$key, [string]$url, [string]$sub) {
+  return ("{0,-36} | {1} | {2}" -f $key, $url, $sub).TrimEnd()
+}
+# 같은 항목의 줄은 지우고, $newLine 이 있으면 끝에 더한다
+function SetSkillLink([string]$key, [string]$newLine) {
+  $f = SkillLinksFile
+  $keep = @()
+  if (Test-Path -LiteralPath $f) {
+    foreach ($raw in ((ReadText $f) -split "\r?\n")) {
+      $body = ($raw -replace '(^|\s)#.*$', '').Trim()
+      if ($body -and (($body -split '\|')[0].Trim().ToLower() -eq $key.ToLower())) { continue }
+      $keep += $raw
+    }
+  } else {
+    $keep += '# 남이 만든 스킬: 파일 대신 받아 온 주소만 적는다. 새 PC 에서는 이 주소에서 최신판을 받아 깐다.'
+    $keep += '# 형식:  종류:이름 | git 주소 | 저장소 안 폴더(맨 위면 비움)'
+    $keep += ''
+  }
+  $t = (($keep -join "`n").TrimEnd()) + "`n"
+  if ($newLine) { $t += $newLine + "`n" }
+  WriteText $f $t
+}
+# git 주소를 받아 그 안의 스킬 폴더 경로를 돌려준다. 한 번 받은 주소는 다시 받지 않는다.
+$FetchCache = @{}
+function FetchLink([string]$url, [string]$sub) {
+  $ErrorActionPreference = 'Continue'
+  if (-not (Has 'git')) { throw 'git 이 없습니다' }
+  if (-not $FetchCache.ContainsKey($url)) {
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('my-setup-src-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    git clone -q --depth 1 $url $tmp 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $tmp)) { throw "받지 못했습니다: $url" }
+    $FetchCache[$url] = $tmp
+  }
+  $dir = $FetchCache[$url]
+  if ($sub) { $dir = Join-Path $dir $sub }
+  if (-not (Test-Path -LiteralPath (Join-Path $dir 'SKILL.md'))) { throw "그 위치에 SKILL.md 가 없습니다: $url $sub" }
+  return $dir
+}
+function ClearFetch {
+  foreach ($d in @($FetchCache.Values)) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+  $FetchCache.Clear()
+}
+
+# 스킬 폴더에서 출처 단서를 모은다 (읽기만 한다)
+function SkillOrigin([string]$dir) {
+  $ErrorActionPreference = 'Continue'
+  $r = New-Object System.Collections.Generic.List[string]
+  $item = Get-Item -LiteralPath $dir -Force
+  $real = $item.FullName
+  if ($item.LinkType) {
+    $t = @($item.Target)[0]
+    $r.Add("링크: 이 폴더는 $t 를 가리킨다")
+    if ($t -and (Test-Path -LiteralPath $t)) { $real = (Get-Item -LiteralPath $t -Force).FullName }
+  }
+  if (Has 'git') {
+    $top = (git -C $real rev-parse --show-toplevel 2>$null)
+    if ($LASTEXITCODE -eq 0 -and $top) {
+      $topN = ([string]$top).Replace('\', '/').TrimEnd('/')
+      $realN = $real.Replace('\', '/').TrimEnd('/')
+      $homeN = $HOME.Replace('\', '/').TrimEnd('/')
+      if ($topN -ne $homeN) {
+        $url = (git -C $real remote get-url origin 2>$null)
+        $rel = ''
+        if ($realN.Length -gt $topN.Length -and $realN.ToLower().StartsWith($topN.ToLower())) { $rel = $realN.Substring($topN.Length + 1) }
+        $r.Add("git 저장소: $url | 저장소 안 폴더: $rel")
+      }
+    }
+  }
+  foreach ($lf in @(Get-ChildItem -LiteralPath $real -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(LICEN[CS]E|COPYING)' })) {
+    $first = (@((ReadText $lf.FullName) -split "\r?\n" | Where-Object { $_.Trim() } | Select-Object -First 3 | ForEach-Object { $_.Trim() }) -join ' / ') -replace '\s+', ' '
+    $r.Add("라이선스 파일 $($lf.Name): $first")
+  }
+  $sk = Join-Path $real 'SKILL.md'
+  if (Test-Path -LiteralPath $sk) {
+    $lines = (ReadText $sk) -split "\r?\n"
+    if ($lines.Count -gt 1 -and $lines[0].Trim() -eq '---') {
+      for ($i = 1; $i -lt $lines.Count -and $lines[$i].Trim() -ne '---'; $i++) {
+        if ($lines[$i] -match '^\s*(author|authors|license|repository|repo|homepage|source|url|origin|maintainer|creator|version)\s*:\s*(.+)$') { $r.Add("SKILL.md 머리말 $($Matches[1]): $($Matches[2].Trim())") }
+      }
+    }
+  }
+  $urls = @{}
+  foreach ($f in @(Get-ChildItem -LiteralPath $real -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(SKILL\.md|README.*|package\.json|.*\.json|.*\.ya?ml|LICEN[CS]E.*)$' -and $_.Length -lt 1MB })) {
+    foreach ($m in [regex]::Matches((ReadText $f.FullName), 'https?://(github\.com|gitlab\.com|raw\.githubusercontent\.com|huggingface\.co|www\.npmjs\.com|clawhub\.ai|skills\.sh)/[^\s\)\]"''<>`,]+')) { $urls[$m.Value.TrimEnd('.', '/')] = $true }
+  }
+  foreach ($u in @($urls.Keys | Sort-Object | Select-Object -First 10)) { $r.Add("글 속 주소: $u") }
+  # 스킬 설치 도구들이 남기는 기록 파일(lock 등)에서 이 이름을 찾는다
+  $name = Split-Path $dir -Leaf
+  foreach ($root in @((Join-Path $HOME '.agents'), (Join-Path $HOME '.claude'), (Join-Path $HOME '.codex'))) {
+    if (-not (Test-Path -LiteralPath $root)) { continue }
+    $cands = @(Get-ChildItem -LiteralPath $root -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(lock|install|manifest|registry|source)' -and $_.Length -lt 2MB })
+    $cands += @(Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^(sessions|projects|log|logs|tmp|cache|skills|plugins|file-history|shell-snapshots|todos)$' } |
+               ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -File -Force -ErrorAction SilentlyContinue } | Where-Object { $_.Name -match '(lock|install|manifest|registry|source)' -and $_.Length -lt 2MB })
+    foreach ($f in $cands) {
+      $t = ReadText $f.FullName
+      $i = $t.IndexOf('"' + $name + '"')
+      if ($i -lt 0) { continue }
+      $snip = $t.Substring($i, [Math]::Min(400, $t.Length - $i)) -replace '\s+', ' '
+      $r.Add("설치 기록 $(Short $f.FullName): $snip")
+    }
+  }
+  return $r
 }
 
 # ── 비밀 정보 검사 (팩 폴더 전체) ─────────────────────────────

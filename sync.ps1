@@ -9,13 +9,19 @@
 #    ... sync.ps1 -ToPack "pip:requests,mcp:earshot"               이 PC → 팩 폴더 (아직 GitHub 에는 안 올림)
 #    ... sync.ps1 -Ignore "winget:Some.Game"                       팩에 넣지 않기로 함 (다음부터 묻지 않음)
 #    ... sync.ps1 -RemoveFromPack "codex-skill:old"                팩에서 뺌 (이 PC 에서는 지우지 않음)
+#  남이 만든 스킬 (파일 대신 받아 온 주소만 팩에 적기):
+#    ... sync.ps1 -Origin "codex-skill:foo"                        출처 단서 찾기 (읽기만)
+#    ... sync.ps1 -CheckLink "codex-skill:foo|https://github.com/a/b|skills/foo"   그 주소의 스킬이 이 PC 것과 같은지 확인 (읽기만)
+#    ... sync.ps1 -ToPackLink "codex-skill:foo|https://github.com/a/b|skills/foo"  주소를 packages/skills.txt 에 적기
+#    주소로 적힌 스킬은 -ToPC 로 원래 주소에서 최신판을 다시 받을 수 있다.
 #  올리기:
 #    ... sync.ps1 -Push        비밀 정보 검사 → 통과하면 GitHub 에 올림. 걸리면 올리지 않고 멈춤(종료 코드 2)
 #
 #  이 PC 에서 무언가를 지우는 일은 하지 않는다. 팩에서 빼는 것은 -RemoveFromPack 으로 고른 것만.
 #  팩은 공개 저장소다. -ToPack 은 홈 경로·메일 주소를 가려서 넣지만, 올리기 전에 무엇이 올라가는지 꼭 확인한다.
 # ─────────────────────────────────────────────────────────────
-param([string[]]$ToPC, [string[]]$ToPack, [string[]]$Ignore, [string[]]$RemoveFromPack, [switch]$Push, [switch]$All)
+param([string[]]$ToPC, [string[]]$ToPack, [string[]]$Ignore, [string[]]$RemoveFromPack,
+      [string[]]$Origin, [string[]]$CheckLink, [string[]]$ToPackLink, [switch]$Push, [switch]$All)
 
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
@@ -90,15 +96,26 @@ function ComparePrograms {
 }
 
 function CompareSkills {
+  $links = @{}
+  foreach ($l in (ReadSkillLinks)) { $links["$($l.Kind):$($l.Name.ToLower())"] = $l }
   foreach ($set in $SkillSets) {
     $packDir = Join-Path $Pack $set.Pack
     $names = @{}
+    foreach ($l in $links.Values) { if ($l.Kind -eq $set.Kind) { $names[$l.Name] = $true } }
     foreach ($d in @(Get-ChildItem -LiteralPath $packDir -Directory -Force -ErrorAction SilentlyContinue)) { $names[$d.Name] = $true }
     foreach ($d in @(Get-ChildItem -LiteralPath $set.PC -Directory -Force -ErrorAction SilentlyContinue)) { $names[$d.Name] = $true }
     foreach ($n in ($names.Keys | Sort-Object)) {
       if ($AlwaysSkipSkills -contains $n) { continue }
       $p = Join-Path $packDir $n; $c = Join-Path $set.PC $n
       $inPack = Test-Path -LiteralPath $p; $inPC = Test-Path -LiteralPath $c
+      $lk = $links["$($set.Kind):$($n.ToLower())"]
+      if ($lk) {
+        # 남이 만든 스킬: 팩에는 주소만 있다. 원본과의 비교는 -CheckLink 로 따로 한다(매번 인터넷에서 받지 않으려고)
+        $ex = @{ PackDir = $p; PCDir = $c; Link = $lk }
+        $where = $lk.Url + $(if ($lk.Sub) { ' · ' + $lk.Sub } else { '' })
+        if ($inPC) { AddItem $set.Kind $n 'same' "외부 스킬 · $where" $ex } else { AddItem $set.Kind $n 'pack' "외부 스킬 · 원래 주소에서 받음 · $where" $ex }
+        continue
+      }
       $ex = @{ PackDir = $p; PCDir = $c }
       if ($inPack -and $inPC) {
         $k = DiffCount (DirSigMap $p) (DirSigMap $c)
@@ -252,9 +269,11 @@ function DoToPC($it) {
       if (InstallProgram $it.Kind $it.Extra) { Ok "$($it.Key) 설치" } else { Bad "$($it.Key) 설치 실패"; $script:Fails++ }
     }
     { $_ -like '*-skill' } {
+      $src = $it.Extra.PackDir
+      if ($it.Extra.Link) { $src = FetchLink $it.Extra.Link.Url $it.Extra.Link.Sub }
       BackupThen $it.Extra.PCDir
-      CopyTree $it.Extra.PackDir $it.Extra.PCDir 'toPC'
-      Ok "$($it.Key) → $(Short $it.Extra.PCDir)"
+      CopyTree $src $it.Extra.PCDir 'toPC'
+      if ($it.Extra.Link) { Ok "$($it.Key) → $(Short $it.Extra.PCDir) (원래 주소의 최신판)" } else { Ok "$($it.Key) → $(Short $it.Extra.PCDir)" }
     }
     'self' {
       foreach ($d in @($ClaudeDir, $CodexDir)) {
@@ -362,7 +381,10 @@ function DoToPack($it) {
 function DoRemoveFromPack($it) {
   switch ($it.Kind) {
     { $ProgramKinds -contains $_ } { DropProgramLine $it.Kind $it.Name; Ok "$($it.Key) 를 packages/$($it.Kind).txt 에서 뺌" }
-    { $_ -like '*-skill' } { Remove-Item -LiteralPath $it.Extra.PackDir -Recurse -Force; Ok "$($it.Key) 를 팩에서 뺌" }
+    { $_ -like '*-skill' } {
+      if ($it.Extra.Link) { SetSkillLink $it.Key $null; Ok "$($it.Key) 주소를 packages/skills.txt 에서 뺌" }
+      else { Remove-Item -LiteralPath $it.Extra.PackDir -Recurse -Force; Ok "$($it.Key) 를 팩에서 뺌" }
+    }
     'mcp' {
       $pk = ReadJson $PackMcpPath; $pk.PSObject.Properties.Remove($it.Name)
       WriteText $PackMcpPath (ToJson $pk); Ok "$($it.Key) 를 팩에서 뺌"
@@ -410,7 +432,10 @@ function RunActions {
     foreach ($k in $keys) {
       $it = FindItem $k
       if (-not $it) { Bad "$k : 비교 결과에 없는 이름입니다 (넣지 않기로 한 것이면 ignore.txt 에서 먼저 지웁니다)"; $script:Fails++; continue }
-      if ($Allowed[$act] -notcontains $it.Status) { Warn "$($it.Key) : 건너뜀. $($Why[$act])"; continue }
+      $linked = ($it.Extra -is [hashtable]) -and $it.Extra.Link
+      $okNow = ($Allowed[$act] -contains $it.Status) -or ($act -eq 'ToPC' -and $linked)
+      if ($linked -and $act -eq 'ToPack') { Warn "$($it.Key) : 주소로 적힌 외부 스킬입니다. 파일로 올리려면 먼저 -RemoveFromPack 으로 주소를 뺍니다"; continue }
+      if (-not $okNow) { Warn "$($it.Key) : 건너뜀. $($Why[$act])"; continue }
       if ($it.Kind -eq 'self' -and $act -ne 'ToPC') { Warn "$($it.Key) : 팩 관리 스킬은 팩의 skill/ 폴더가 원본이라 -ToPC 만 됩니다"; continue }
       try {
         switch ($act) {
@@ -420,6 +445,46 @@ function RunActions {
           'Ignore' { DoIgnore $it }
         }
       } catch { Bad "$($it.Key) : $($_.Exception.Message)"; $script:Fails++ }
+    }
+  }
+}
+
+# ── 외부 스킬: 출처 찾기 · 주소 확인 · 주소 적기 ──────────────
+function SkillItem([string]$key) {
+  $it = FindItem $key
+  if (-not $it -or $it.Kind -notlike '*-skill') { Bad "$key : 비교 결과에 있는 스킬 이름이 아닙니다"; $script:Fails++; return $null }
+  return $it
+}
+function RunOrigin {
+  foreach ($k in (SplitKeys $Origin)) {
+    $it = SkillItem $k; if (-not $it) { continue }
+    Head "출처 단서 · $($it.Key)"
+    if (-not (Test-Path -LiteralPath $it.Extra.PCDir)) { Warn '이 PC 에 없습니다'; continue }
+    $clues = @(SkillOrigin $it.Extra.PCDir)
+    if ($clues.Count -eq 0) { Write-Host '  단서 없음 (폴더 안에 주소·작성자·라이선스·설치 기록이 없습니다)' }
+    foreach ($c in $clues) { Write-Host "  - $c" }
+  }
+}
+# spec: 종류:이름|git주소|저장소 안 폴더
+function RunLink([string[]]$specs, [bool]$write) {
+  foreach ($spec in (SplitKeys $specs)) {
+    $p = $spec -split '\|'
+    if ($p.Count -lt 2) { Bad "$spec : '종류:이름|git주소|폴더' 모양으로 씁니다"; $script:Fails++; continue }
+    $it = SkillItem $p[0].Trim(); if (-not $it) { continue }
+    $url = $p[1].Trim(); $sub = ''; if ($p.Count -ge 3) { $sub = $p[2].Trim().Trim('/', '\') }
+    Head "원래 주소 확인 · $($it.Key)"
+    try { $src = FetchLink $url $sub } catch { Bad $_.Exception.Message; $script:Fails++; continue }
+    Write-Host "  주소: $url  폴더: $(if ($sub) { $sub } else { '(맨 위)' })"
+    if (Test-Path -LiteralPath $it.Extra.PCDir) {
+      $k = DiffCount (DirSigMap $src) (DirSigMap $it.Extra.PCDir)
+      if ($k -eq 0) { Ok '이 PC 의 스킬과 원본이 같습니다' }
+      else { Warn "이 PC 의 스킬과 원본이 파일 $k 개 다릅니다 (이 PC 에서 고쳤거나, 원본이 그 뒤에 바뀌었습니다)" }
+    }
+    if ($write) {
+      SetSkillLink $it.Key (SkillLinkLine $it.Key $url $sub)
+      Ok "$($it.Key) 주소를 packages/skills.txt 에 적음 (새 PC 에서는 이 주소에서 최신판을 받습니다)"
+      if (Test-Path -LiteralPath $it.Extra.PackDir) { Remove-Item -LiteralPath $it.Extra.PackDir -Recurse -Force; Ok "팩에 있던 파일 사본은 뺌 ($($it.Extra.PackDir.Substring($Pack.Length).TrimStart('\','/')))" }
+      $script:PackChanged = $true
     }
   }
 }
@@ -454,14 +519,20 @@ function DoPush {
 }
 
 # ── 실행 ──────────────────────────────────────────────────────
-$acting = (@(SplitKeys $ToPC).Count + @(SplitKeys $ToPack).Count + @(SplitKeys $Ignore).Count + @(SplitKeys $RemoveFromPack).Count) -gt 0
+$acting = (@(SplitKeys $ToPC).Count + @(SplitKeys $ToPack).Count + @(SplitKeys $Ignore).Count + @(SplitKeys $RemoveFromPack).Count + @(SplitKeys $ToPackLink).Count) -gt 0
+$looking = (@(SplitKeys $Origin).Count + @(SplitKeys $CheckLink).Count) -gt 0
 RefreshPath
 Write-Host ''
 Write-Host "내 작업 환경 팩 · 이 PC ↔ 팩 비교  (팩: $(Short $Pack))" -ForegroundColor Cyan
 RunCompare
 
+if ($looking) {
+  RunOrigin
+  RunLink $CheckLink $false
+}
 if ($acting) {
   RunActions
+  RunLink $ToPackLink $true
   if ($script:PackChanged) {
     $hits = @(ScanSecrets)
     if ($hits.Count -gt 0) { Head '비밀 정보 검사'; ShowSecretHits $hits }
@@ -472,5 +543,6 @@ if ($acting) {
   if ((SplitKeys $ToPC).Count -gt 0) { Write-Host "  덮어쓴 것의 백업: $(Short $Backup)" }
 }
 if ($Push) { DoPush }
-if (-not $acting -and -not $Push) { ShowTable }
+if (-not $acting -and -not $Push -and -not $looking) { ShowTable }
+ClearFetch
 exit $script:Fails

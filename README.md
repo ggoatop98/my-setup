@@ -14,6 +14,7 @@
 | `lib/common.ps1` | 위 PowerShell 파일들이 같이 쓰는 부품 |
 | `skill/my-setup/` | 팩 관리 스킬. 어느 폴더의 대화에서든 "작업 환경 업데이트·설치·점검해줘"로 쓴다 |
 | `packages/*.txt` | 깔 프로그램 목록 (winget, pip, npm, uv). 한 줄에 하나 |
+| `packages/skills.txt` | 남이 만든 스킬의 받아 온 주소. 파일 대신 주소만 적고, 새 PC 에서는 그 주소에서 최신판을 받는다 |
 | `packages/ignore.txt` | 넣지 않기로 한 것. 비교할 때 다시 묻지 않는다 |
 | `claude/` | Claude 스킬, `CLAUDE.md`, `settings.json`(플러그인 목록), MCP 목록 |
 | `codex/`, `agents/` | Codex 스킬, `AGENTS.md`, `config.toml`, 공용 스킬 |
@@ -56,6 +57,8 @@ PowerShell 에서 irm https://raw.githubusercontent.com/ggoatop98/my-setup/main/
 5. 비밀 정보를 검사한다.
 6. 바뀐 것을 보여 주고, 허락을 받은 뒤 GitHub 에 올린다.
 
+**남이 만든 스킬**은 "팩에 올리기"를 고르면 스킬이 먼저 출처를 조사한다. 원본 주소를 찾아 내용이 같은지 확인되면, 파일 대신 그 주소만 `packages/skills.txt` 에 적는다. 그래서 라이선스 걱정이 없고, 새 PC 는 늘 최신판을 받는다. 원본을 못 찾으면 직접 만든 것인지 묻는다.
+
 이 PC 에서 무언가를 지우는 일은 없다. 덮어쓰는 것은 `~/.my-setup-backup/<시각>/` 에 먼저 백업한다.
 
 스킬 없이 직접 쓸 때:
@@ -67,6 +70,9 @@ PowerShell 에서 irm https://raw.githubusercontent.com/ggoatop98/my-setup/main/
 | `sync.ps1 -ToPack "pip:requests,mcp:earshot"` | 이 PC → 팩 폴더 |
 | `sync.ps1 -Ignore "winget:Some.Game"` | 넣지 않기로 적기 |
 | `sync.ps1 -RemoveFromPack "codex-skill:old"` | 팩에서 빼기 |
+| `sync.ps1 -Origin "codex-skill:foo"` | 스킬의 출처 단서 찾기 (읽기만) |
+| `sync.ps1 -CheckLink "codex-skill:foo\|https://github.com/a/b\|skills/foo"` | 그 주소의 스킬이 이 PC 것과 같은지 확인 (읽기만) |
+| `sync.ps1 -ToPackLink "codex-skill:foo\|https://github.com/a/b\|skills/foo"` | 남이 만든 스킬을 주소로 팩에 적기 |
 | `sync.ps1 -Push` | 비밀 정보 검사 후 GitHub 에 올리기 (올리려면 `gh auth login` 필요) |
 
 (모두 `powershell -NoProfile -ExecutionPolicy Bypass -File` 뒤에 붙인다.)

@@ -183,6 +183,22 @@ if (Test-Path -LiteralPath $ct) {
   else { PutText (CodexMerge (ReadText $ct) $pcText) $dst }
 }
 
+# ── 7. 외부 스킬 ─────────────────────────────────────────────
+#  남이 만든 스킬은 팩에 주소만 있다. 없으면 원래 주소에서 최신판을 받아 깐다. 이미 있으면 건드리지 않는다.
+Head '7. 외부 스킬 (원래 주소에서 받기)'
+$linkDirs = @{ 'claude-skill' = (Join-Path $claudeDir 'skills'); 'codex-skill' = (Join-Path $codexDir 'skills'); 'agents-skill' = (Join-Path $HOME '.agents/skills') }
+$links = @(ReadSkillLinks)
+if ($links.Count -eq 0) { Skip '외부 스킬 (팩에 없음)' }
+foreach ($l in $links) {
+  if (-not $linkDirs.ContainsKey($l.Kind)) { continue }
+  $dst = Join-Path $linkDirs[$l.Kind] $l.Name
+  if (Test-Path -LiteralPath $dst) { Skip "외부 스킬 $($l.Name)"; continue }
+  if ($Check) { Miss "외부 스킬 $($l.Name)"; continue }
+  try { CopyTree (FetchLink $l.Url $l.Sub) $dst 'toPC'; Ok "외부 스킬 $($l.Name) ($($l.Url))" }
+  catch { Fail "외부 스킬 $($l.Name): $($_.Exception.Message)" }
+}
+ClearFetch
+
 # ── 결과 ──────────────────────────────────────────────────────
 Write-Host ''
 Write-Host '== 결과' -ForegroundColor Cyan
