@@ -89,6 +89,8 @@ done < <(readlist pip.txt)
 head "3. Node 전역 패키지"
 while IFS= read -r line; do
   name="${line%%[[:space:]]*}"
+  cmd="$(echo "$line" | grep -oE '(^|[[:space:]])cmd=[^[:space:]]+' | sed 's/.*cmd=//')"
+  if [ -n "$cmd" ] && has "$cmd"; then skip "$name (이미 있음)"; continue; fi
   if npm ls -g --depth=0 "$name" >/dev/null 2>&1; then skip "$name"; continue; fi
   if [ $CHECK = 1 ]; then miss "$name"; continue; fi
   if npm install -g "$name" >/dev/null 2>&1; then ok "$name"; else fail "$name 설치 실패"; fi

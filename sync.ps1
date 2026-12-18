@@ -77,6 +77,7 @@ function ComparePrograms {
       $n = NormName $kind $e.Name
       $packNames[$n] = $true
       if ($inst.ContainsKey($n)) { AddItem $kind $e.Name 'same' ([string]$inst[$n]) $e }
+      elseif ($e.Cmd -and (FindCmd $e.Cmd)) { AddItem $kind $e.Name 'same' ('다른 방법으로 깔림: ' + (FindCmd $e.Cmd)) $e }
       else { AddItem $kind $e.Name 'pack' '' $e }
     }
     foreach ($n in ($top.Keys | Sort-Object)) {

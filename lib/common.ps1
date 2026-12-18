@@ -25,6 +25,23 @@ function RefreshPath {
   $env:Path = (($parts | Where-Object { $_ }) -join $sep)
 }
 
+# 명령이 이 PC 에서 실행되는지. Windows 의 가짜 python(스토어 안내)은 없는 것으로 본다.
+# PATH 에 없으면 App Paths 등록(크롬 등)도 본다.
+function FindCmd([string]$name) {
+  if (-not $name) { return $null }
+  foreach ($c in @(Get-Command $name -All -ErrorAction SilentlyContinue)) {
+    if ($c.Source -and $c.Source -notmatch 'WindowsApps') { return $c.Source }
+  }
+  if ($OnWindows) {
+    foreach ($root in @('HKCU:', 'HKLM:')) {
+      $k = "$root\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\$name.exe"
+      $v = (Get-ItemProperty -LiteralPath $k -ErrorAction SilentlyContinue).'(default)'
+      if ($v -and (Test-Path -LiteralPath $v.Trim('"'))) { return $v.Trim('"') }
+    }
+  }
+  return $null
+}
+
 function FindPython {
   $names = @('python', 'py', 'python3')
   foreach ($c in $names) {
@@ -247,7 +264,8 @@ function ReadProgramList([string]$kind) {
     if (-not $line) { continue }
     if ($kind -eq 'uv') { $name = ($line -split '\|')[0].Trim() } else { $name = ($line -split '\s+')[0] }
     $win = ($line -match '\[win\]')
-    $out += [pscustomobject]@{ Name = $name; Line = $line; WinOnly = $win }
+    $cmd = $null; if ($line -match '(^|\s)cmd=(\S+)') { $cmd = $Matches[2] }
+    $out += [pscustomobject]@{ Name = $name; Line = $line; WinOnly = $win; Cmd = $cmd }
   }
   return $out
 }

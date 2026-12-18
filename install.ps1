@@ -67,6 +67,7 @@ if (-not (Has 'winget')) {
 } else {
   foreach ($line in (ReadList 'winget.txt')) {
     $id = ($line -split '\s+')[0]
+    if ($line -match '(^|\s)cmd=(\S+)') { $c = FindCmd $Matches[2]; if ($c) { Skip "$id (이미 있음: $c)"; continue } }
     winget list --id $id -e --accept-source-agreements --disable-interactivity *> $null
     if ($LASTEXITCODE -eq 0) { Skip $id; continue }
     if ($Check) { Miss $id; continue }
@@ -99,6 +100,7 @@ if (-not (Has 'npm')) { Fail 'npm 을 찾지 못해 건너뜁니다. 새 창에�
 else {
   foreach ($line in (ReadList 'npm.txt')) {
     $name = ($line -split '\s+')[0]
+    if ($line -match '(^|\s)cmd=(\S+)') { $c = FindCmd $Matches[2]; if ($c) { Skip "$name (이미 있음: $c)"; continue } }
     npm ls -g --depth=0 $name *> $null
     if ($LASTEXITCODE -eq 0) { Skip $name; continue }
     if ($Check) { Miss $name; continue }
