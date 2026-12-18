@@ -306,7 +306,8 @@ function InstalledPrograms([string]$kind, [switch]$TopOnly) {
       $a = @('-m', 'pip', 'list', '--format=json', '--disable-pip-version-check')
       if ($TopOnly) { $a += '--not-required' }
       $pj = (& $py @a 2>$null) -join ''
-      if ($pj) { foreach ($p in @($pj | ConvertFrom-Json)) { $map[(NormName 'pip' $p.name)] = $p.version } }
+      # Windows PowerShell 5.1 은 파이프로 받은 JSON 배열을 한 덩어리로 넘기므로 변수에 담아 하나씩 돈다
+      if ($pj) { $arr = ConvertFrom-Json -InputObject $pj; foreach ($p in $arr) { $map[(NormName 'pip' $p.name)] = $p.version } }
     }
     'npm' {
       if (-not (Has 'npm')) { return $null }
