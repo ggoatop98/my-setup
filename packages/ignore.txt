@@ -7,6 +7,7 @@ winget:Docker.DockerDesktop      # 무겁고 관리자 권한 필요
 winget:Microsoft.WSL             # 위와 같음
 winget:Google.Antigravity        # 쓰지 않음
 winget:Google.GeminiDesktop      # 쓰지 않음
+winget:Google.GoogleDrive       # 쓰지 않음 (설치 안 함)
 winget:Blizzard.BattleNet        # 게임
 winget:REALiX.HWiNFO             # 하드웨어 정보 도구
 npm:corepack                     # Node 기본

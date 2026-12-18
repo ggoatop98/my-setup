@@ -15,4 +15,3 @@ Google.Chrome       cmd=chrome   # 크롬
 Anthropic.Claude         # Claude 데스크톱
 OpenAI.ChatGPT           # ChatGPT (Codex 앱 포함)
 CitroLabs.EgoLite        # ego lite (AI 전용 브라우저)
-Google.GoogleDrive       # Google Drive 데스크톱

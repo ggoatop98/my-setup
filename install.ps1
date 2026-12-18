@@ -212,7 +212,7 @@ if (-not $Check) {
   Write-Host '  1. Claude 앱 로그인 → 계정에 올린 플러그인·커넥터가 따라옵니다'
   Write-Host '  2. Claude 앱을 껐다 켜기 → codex 플러그인 설치를 물으면 허용'
   Write-Host '  3. ChatGPT 앱 로그인, 그리고 터미널에서 codex login'
-  Write-Host '  4. ego lite, Google Drive, 크롬 로그인'
+  Write-Host '  4. ego lite, 크롬 로그인'
   Write-Host '  5. 실패한 것이 있으면 창을 새로 열고 같은 설치를 한 번 더 실행'
 }
 exit $script:failList.Count

@@ -27,7 +27,7 @@
 irm https://raw.githubusercontent.com/ggoatop98/my-setup/main/bootstrap.ps1 | iex
 ```
 
-2. 설치가 끝나면 직접 로그인한다: Claude 앱, ChatGPT 앱과 `codex login`, ego lite, Google Drive, 크롬.
+2. 설치가 끝나면 직접 로그인한다: Claude 앱, ChatGPT 앱과 `codex login`, ego lite, 크롬.
 3. Claude 앱을 껐다 켠다. 플러그인 설치를 물으면 허용한다.
 
 Claude 데스크톱 앱이 먼저 있다면 Code 탭에서 아무 폴더나 열고 이렇게 말해도 된다.

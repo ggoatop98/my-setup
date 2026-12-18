@@ -101,7 +101,7 @@ PowerShell 스크립트는 `powershell -NoProfile -ExecutionPolicy Bypass -File 
 - 팩이 아직 없는 새 PC: PowerShell 에서 `irm https://raw.githubusercontent.com/ggoatop98/my-setup/main/bootstrap.ps1 | iex`. Git 설치 → 팩 받기 → `install.ps1` 까지 한 번에 한다.
 - Linux(클라우드): `bash <팩폴더>/install.sh`.
 - 팩에 주소로 적힌 외부 스킬(`packages/skills.txt`)은 이 PC 에 없을 때만 원래 주소에서 받아 깐다. 이미 있으면 건드리지 않는다. 최신판으로 바꾸고 싶으면 1번의 비교에서 `-ToPC` 로 고른다.
-- 끝나면 사용자가 직접 할 일을 알린다: Claude·ChatGPT 앱 로그인, `codex login`, ego lite·Google Drive·크롬 로그인, Claude 앱 재시작 후 플러그인 설치 허용. 팩의 스킬에 `{{EMAIL}}` 이 있으면 그 자리를 이 PC 에서 직접 채워야 한다고 알린다.
+- 끝나면 사용자가 직접 할 일을 알린다: Claude·ChatGPT 앱 로그인, `codex login`, ego lite·크롬 로그인, Claude 앱 재시작 후 플러그인 설치 허용. 팩의 스킬에 `{{EMAIL}}` 이 있으면 그 자리를 이 PC 에서 직접 채워야 한다고 알린다.
 
 ## 3. 점검 ("작업 환경 점검해줘")
 
