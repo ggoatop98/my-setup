@@ -1,0 +1,4 @@
+# uv 도구. 형식: 이름 | Python 버전(없으면 비움) | 설치할 것
+
+earshot | 3.13 | earshot[listen,mcp,images] @ git+https://github.com/Leonxlnx/earshot@v1.0.0
+yt-dlp  |      | yt-dlp

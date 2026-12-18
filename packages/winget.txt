@@ -1,0 +1,17 @@
+# Windows 프로그램 (winget ID)
+# 한 줄에 하나. # 뒤는 설명이다. 줄을 지우면 다음 설치부터 빠진다.
+
+# 기본 도구
+OpenJS.NodeJS.LTS        # Node.js
+Git.Git                  # Git
+Python.Python.3.13       # Python 3.13
+astral-sh.uv             # uv (Python 도구 설치기)
+GitHub.cli               # GitHub CLI (gh)
+Gyan.FFmpeg              # FFmpeg (영상·소리 변환)
+Google.Chrome            # 크롬
+
+# 앱
+Anthropic.Claude         # Claude 데스크톱
+OpenAI.ChatGPT           # ChatGPT (Codex 앱 포함)
+CitroLabs.EgoLite        # ego lite (AI 전용 브라우저)
+Google.GoogleDrive       # Google Drive 데스크톱

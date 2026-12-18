@@ -1,0 +1,5 @@
+# Node 전역 패키지
+
+@openai/codex            # Codex CLI (AI 그림 등)
+agent-browser            # 브라우저 자동화 (같은 이름의 스킬이 씀)
+@officecli/officecli     # 오피스 문서 도구

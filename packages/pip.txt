@@ -1,0 +1,11 @@
+# Python 패키지 (직접 설치한 것만. 딸려 오는 것은 저절로 깔린다)
+# 줄 끝에 [win] 이 있으면 Windows 에서만 깐다 (클라우드에서는 너무 무겁다).
+
+faster-whisper           # 나레이션 문장 시각 재기
+openai-whisper   [win]   # 단어별 시각 재기 (torch 포함, 수 GB)
+scipy                    # 흐림 효과, 음악 합성
+fonttools                # 글꼴 줄이기
+brotli                   # 글꼴 줄이기
+openpyxl                 # 엑셀 읽기
+opencv-python            # 그림·영상 처리
+pillow                   # 그림 처리

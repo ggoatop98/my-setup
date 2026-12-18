@@ -1,0 +1,6 @@
+# 혹시 모를 비밀·임시 파일
+*.log
+.env
+.env.*
+*.credentials*
+auth.json
